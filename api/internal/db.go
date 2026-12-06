@@ -18,6 +18,7 @@ type DBConnection struct {
 }
 
 func (d *DBConnection) FromConfig(env EnvConfig) {
+	/* just do this bunch of stuff */
 	d.PgUser = env.PgUser
 	d.PgPassword = env.PgPassword
 	d.PgUrl = env.PgUrl
@@ -47,4 +48,24 @@ func ConnectDB(conn *DBConnection) (*gorm.DB, error) {
 		conn.PgUrl, conn.PgUser, conn.PgPassword, conn.PgDBName, conn.PgPort)
 	/* return the connection */
 	return gorm.Open(postgres.Open(dsn), &gorm.Config{})
+}
+
+var db *gorm.DB = nil
+
+/* binds the application database to the provided one */
+func BindDB(new *gorm.DB) {
+	if new == nil {
+		Logger().Warn("cannot bind application database to nil, ignoring directive")
+		return
+	}
+	db = new
+}
+
+/* get the current application database */
+func DB() *gorm.DB {
+	if db == nil {
+		Logger().Error("use of db before bind")
+		panic("cannot use nil db, use BindDB() before calling")
+	}
+	return db
 }

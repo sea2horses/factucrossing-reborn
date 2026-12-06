@@ -3,19 +3,14 @@ package main
 import (
 	"net/http"
 	"online-store-api/internal"
-	"time"
 
 	jwt "github.com/appleboy/gin-jwt/v3"
 	"github.com/gin-gonic/gin"
 )
 
-const (
-	JWT_Access_Timeout  time.Duration = time.Minute * 15
-	JWT_Refresh_Timeout time.Duration = time.Hour * 3
-)
-
 func main() {
 	internal.SetupValidator()
+	internal.SetupEnv()
 
 	/* gin default's engine */
 	engine := gin.Default()

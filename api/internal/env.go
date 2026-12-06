@@ -43,7 +43,7 @@ func SetupEnv() error {
 func Env() *EnvConfig {
 	if envConfig == nil {
 		Logger().Error("use of envs before setup")
-		panic("cannot use nil validator, use SetupEnv() before calling")
+		panic("cannot use nil config, use SetupEnv() before calling")
 	}
 	return envConfig
 }
