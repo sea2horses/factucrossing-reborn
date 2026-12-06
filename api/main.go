@@ -9,8 +9,7 @@ import (
 )
 
 func main() {
-	internal.SetupValidator()
-	internal.SetupEnv()
+	setup()
 
 	/* gin default's engine */
 	engine := gin.Default()
@@ -24,5 +23,29 @@ func main() {
 		CookieHTTPOnly: true,
 		CookieSameSite: http.SameSiteStrictMode,
 		SendCookie:     true,
+	}
+}
+
+func setup() {
+	/*
+	 * Setup validator, envs and database connection
+	 */
+
+	err := internal.SetupValidator()
+	if err != nil {
+		panic(err)
+	}
+
+	err = internal.SetupEnv()
+	if err != nil {
+		panic(err)
+	}
+
+	var conn internal.DBConnection
+	conn.FromConfig(internal.Env())
+
+	err = internal.ConnectDB(&conn)
+	if err != nil {
+		panic(err)
 	}
 }
