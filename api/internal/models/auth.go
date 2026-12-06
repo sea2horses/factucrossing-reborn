@@ -33,7 +33,7 @@ type User struct {
 	Role         Role   `json:"role"`
 }
 
-type Login struct {
-	Username string `json:"username" binding:"required"`
-	Password string `json:"password" binding:"required"`
+type LoginRequest struct {
+	Username string `json:"username" validate:"min=5" binding:"required"`
+	Password string `json:"password" validate:"min=8" binding:"required"`
 }
