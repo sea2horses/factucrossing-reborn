@@ -17,6 +17,9 @@ type APIError struct {
 }
 
 func (e *APIError) Error() string {
+	if len(e.FieldErrors) == 0 {
+		return e.Detail
+	}
 	return e.Detail + fmt.Sprintf(" + %d field error(s)", len(e.FieldErrors))
 }
 

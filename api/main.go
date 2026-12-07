@@ -1,9 +1,11 @@
 package main
 
 import (
+	"fmt"
 	"online-store-api/internal"
 	"online-store-api/internal/repositories"
 
+	jwt "github.com/appleboy/gin-jwt/v3"
 	"github.com/gin-gonic/gin"
 )
 
@@ -16,23 +18,23 @@ func main() {
 	/* gin default's engine */
 	engine := gin.Default()
 
-	engine.Use(gin.Logger())
-	engine.Use(gin.Recovery())
-
 	/* Set up repositories */
 	repos := repositories.Repos{
 		Users: *repositories.NewUserRepository(internal.DB()),
 	}
 
 	/* set up auth middleware */
-	authMiddleware := internal.AuthMiddleware(&repos)
+	authMiddleware, err := jwt.New(internal.AuthMiddleware(&repos))
+	if err != nil {
+		panic(err)
+	}
 
 	/* register routes */
 	internal.RegisterRoutes(engine, authMiddleware)
 
 	internal.Logger().Info("server starting...", "port", PORT)
 
-	err := engine.Run()
+	err = engine.Run(fmt.Sprintf(":%d", PORT))
 	if err != nil {
 		internal.Logger().Error("error on server!", "error", err)
 	}
