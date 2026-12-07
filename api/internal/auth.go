@@ -72,8 +72,6 @@ func identityHandler() func(c *gin.Context) any {
 	}
 }
 
-<<<<<<< Updated upstream
-=======
 func VerifyHandler(c *gin.Context) {
 	v, ok := c.Get(identityKey)
 	user, isUser := v.(*models.User)
@@ -88,7 +86,6 @@ func VerifyHandler(c *gin.Context) {
 	})
 }
 
->>>>>>> Stashed changes
 func authenticator(userRepo *repositories.UserRepository) func(c *gin.Context) (any, error) {
 	return func(c *gin.Context) (any, error) {
 		var login models.LoginRequest

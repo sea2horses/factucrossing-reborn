@@ -5,6 +5,7 @@ import (
 
 	"github.com/caarlos0/env/v11"
 	"github.com/go-playground/validator/v10"
+	"github.com/joho/godotenv"
 )
 
 var envConfig *EnvConfig = nil
@@ -23,6 +24,11 @@ func (e *EnvConfig) Validate(validate *validator.Validate) error {
 }
 
 func SetupEnv() error {
+	/* load .env! */
+	err := godotenv.Load()
+	if err != nil {
+		return errors.New("could not load .env")
+	}
 	/* parse config from environment variables */
 	environment, err := env.ParseAs[EnvConfig]()
 	if err != nil {
