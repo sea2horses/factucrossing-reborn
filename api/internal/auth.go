@@ -124,10 +124,6 @@ func authorizator() func(c *gin.Context, data any) bool {
 			return true
 		}
 
-		if strings.HasPrefix(path, "/admin/") {
-			return user.Role == models.ADMIN
-		}
-
 		/* all auth and user paths MUST be accessible by everyone! */
 		if strings.HasPrefix(path, "/user/") || strings.HasPrefix(path, "/auth/") {
 			return true

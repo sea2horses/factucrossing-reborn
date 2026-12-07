@@ -11,13 +11,13 @@ import (
 )
 
 type APIError struct {
-	Status      int16             `json:"-"`
+	Status      int               `json:"-"`
 	Detail      string            `json:"detail"`
 	FieldErrors map[string]string `json:"field_errors,omitempty"`
 }
 
-func (e APIError) Error() string {
-	return e.Detail + fmt.Sprintf("+ %d field error(s)", len(e.FieldErrors))
+func (e *APIError) Error() string {
+	return e.Detail + fmt.Sprintf(" + %d field error(s)", len(e.FieldErrors))
 }
 
 func (ae *APIError) FromValidationErrors(errs *validator.ValidationErrors, detail string) {
@@ -47,7 +47,7 @@ func (ae *APIError) FromError(err error) {
 	ae.FieldErrors = map[string]string{}
 }
 
-func NewError(status int16, err error) *APIError {
+func NewError(status int, err error) *APIError {
 	e := &APIError{
 		Status: status,
 	}

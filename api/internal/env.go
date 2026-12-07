@@ -10,12 +10,12 @@ import (
 var envConfig *EnvConfig = nil
 
 type EnvConfig struct {
-	JWTSecret  string `env:"JWT_SECRET" validate:"required,min=32"`
-	PgUser     string `env:"PG_USER" validate:"required"`
-	PgPassword string `env:"PG_PASSWORD" validate:"required"`
-	PgUrl      string `env:"PG_URL" validate:"required"`
-	PgDBName   string `env:"PG_DATABASE" validate:"required"`
-	PgPort     uint16 `env:"PORT"`
+	JWTSecret  string `env:"JWT_SECRET" binding:"required,min=32"`
+	PgUser     string `env:"PG_USER" binding:"required"`
+	PgPassword string `env:"PG_PASSWORD" binding:"required"`
+	PgUrl      string `env:"PG_URL" binding:"required"`
+	PgDBName   string `env:"PG_DATABASE" binding:"required"`
+	PgPort     uint16 `env:"PG_PORT"`
 }
 
 func (e *EnvConfig) Validate(validate *validator.Validate) error {
