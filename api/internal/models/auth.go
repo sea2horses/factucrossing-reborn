@@ -1,6 +1,10 @@
 package models
 
-import "encoding/json"
+import (
+	"encoding/json"
+
+	"github.com/go-playground/validator/v10"
+)
 
 type Role uint8
 
@@ -36,4 +40,8 @@ type User struct {
 type LoginRequest struct {
 	Username string `json:"username" validate:"min=5" binding:"required"`
 	Password string `json:"password" validate:"min=8" binding:"required"`
+}
+
+func (lr *LoginRequest) Validate(v *validator.Validate) error {
+	return v.Struct(lr)
 }

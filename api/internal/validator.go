@@ -1,6 +1,7 @@
 package internal
 
 import (
+	"errors"
 	"reflect"
 	"strings"
 
@@ -12,12 +13,29 @@ type Validatable interface {
 	Validate(*validator.Validate) error
 }
 
-type FieldValidatable interface {
-	Valdiate(*validator.Validate) validator.ValidationErrors
-}
-
 /* gets set after SetupValidator */
 var validate *validator.Validate = nil
+
+func Validate[T Validatable](data T) error {
+	return data.Validate(Validator())
+}
+
+func ValidateFields[T Validatable](data T) (*validator.ValidationErrors, error) {
+	err := Validate(data)
+	if err == nil {
+		return nil, nil
+	}
+
+	var validationErrors validator.ValidationErrors
+	if errors.As(err, &validationErrors) {
+		return &validationErrors, nil
+	}
+
+	// Fallback for non-validation errors, such as InvalidValidationError.
+	return nil, err
+}
+
+func ToValidationErrors()
 
 func Validator() *validator.Validate {
 	if validate == nil {

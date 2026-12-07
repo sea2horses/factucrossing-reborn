@@ -30,7 +30,7 @@ func SetupEnv() error {
 		return errors.New("could not parse environment config")
 	}
 
-	err = environment.Validate(Validator())
+	err = Validate(&environment)
 	if err != nil {
 		Logger().Error("environment config failed", "error", err)
 		return errors.New("error validating environment config")

@@ -2,6 +2,7 @@ package internal
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"online-store-api/internal/models"
 	"strings"
@@ -40,6 +41,8 @@ func AuthMiddleware() *jwt.GinJWTMiddleware {
 		IdentityKey:   identityKey,
 		Authenticator: authenticator(),
 		Authorizer:    authorizator(),
+		Unauthorized:  unauthorized(),
+		PayloadFunc:   payloadFunc(),
 		TimeFunc:      time.Now,
 	}
 }
@@ -63,6 +66,12 @@ func authenticator() func(c *gin.Context) (any, error) {
 			return nil, err
 		}
 
+		/* validate the fields */
+		err := Validate(&login)
+		if err != nil {
+			return nil, models.BadRequest(err)
+		}
+
 		username := login.Username
 		password := login.Password
 
@@ -70,9 +79,9 @@ func authenticator() func(c *gin.Context) (any, error) {
 		user, err := gorm.G[models.User](DB()).Select("WHERE username = %s", username).First(context.Background())
 		if err != nil {
 			if err == gorm.ErrRecordNotFound {
-				return nil, jwt.ErrFailedAuthentication
+				return nil, models.Unauthorized(jwt.ErrFailedAuthentication)
 			}
-			return nil, err
+			return nil, models.Unauthorized(err)
 		}
 
 		/* user does exist! */
@@ -82,7 +91,7 @@ func authenticator() func(c *gin.Context) (any, error) {
 			return user, nil
 		}
 
-		return nil, jwt.ErrFailedAuthentication
+		return nil, models.Unauthorized(jwt.ErrFailedAuthentication)
 	}
 }
 
@@ -113,5 +122,14 @@ func authorizator() func(c *gin.Context, data any) bool {
 
 		// default: deny access
 		return false
+	}
+}
+
+func unauthorized() func(c *gin.Context, code int, message string) {
+	return func(c *gin.Context, code int, message string) {
+		c.JSON(
+			code,
+			models.Unauthorized(errors.New(message)),
+		)
 	}
 }
