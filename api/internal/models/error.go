@@ -70,3 +70,7 @@ func Forbidden(err error) *APIError {
 func NotFound(err error) *APIError {
 	return NewError(http.StatusNotFound, err)
 }
+
+func InternalServerError(err error) *APIError {
+	return NewError(http.StatusInternalServerError, err)
+}

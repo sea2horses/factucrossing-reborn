@@ -24,17 +24,28 @@ func (r Role) String() string {
 	}
 }
 
+func ParseRole(s string) Role {
+	switch s {
+	case "user":
+		return USER
+	case "admin":
+		return ADMIN
+	default:
+		return USER
+	}
+}
+
 func (r Role) MarshalJSON() ([]byte, error) {
 	return json.Marshal(r.String())
 }
 
 func (r *Role) UnmarshalJSON(data []byte) error {
-	var rr uint8
+	var rr string
 	err := json.Unmarshal(data, &rr)
 	if err != nil {
 		return err
 	}
-	*r = Role(rr)
+	*r = ParseRole(rr)
 	return nil
 }
 

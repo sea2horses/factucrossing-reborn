@@ -3,10 +3,9 @@ package repositories
 import (
 	"context"
 	"errors"
-	"online-store-api/internal"
 	"online-store-api/internal/models"
-	"uuid"
 
+	"github.com/google/uuid"
 	"gorm.io/gorm"
 )
 
@@ -28,12 +27,6 @@ func (r Repository[T]) ListAll(ctx context.Context) ([]T, error) {
 }
 
 func (r Repository[T]) List(ctx context.Context, base gorm.Interface[T], params models.PaginatedParams) (*models.PaginatedResponse[T], error) {
-	/* Validate params */
-	err := internal.Validate(params)
-	if err != nil {
-		return nil, err
-	}
-
 	/* + 1 to check for next page availability */
 	limit := params.PageSize + 1
 	offset := (params.Page - 1) * params.PageSize
@@ -44,7 +37,7 @@ func (r Repository[T]) List(ctx context.Context, base gorm.Interface[T], params 
 		Offset(offset).
 		Find(ctx)
 	if err != nil {
-		return nil, err
+		return nil, translate(err)
 	}
 
 	/* Check what would be the first result of the previous page to see if it exists */
@@ -57,7 +50,7 @@ func (r Repository[T]) List(ctx context.Context, base gorm.Interface[T], params 
 			Find(ctx)
 
 		if err != nil {
-			return nil, err
+			return nil, translate(err)
 		}
 
 		prev = len(p) > 0

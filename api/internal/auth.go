@@ -1,10 +1,10 @@
 package internal
 
 import (
-	"context"
 	"errors"
 	"net/http"
 	"online-store-api/internal/models"
+	"online-store-api/internal/repositories"
 	"strings"
 	"time"
 
@@ -12,7 +12,6 @@ import (
 	"github.com/gin-gonic/gin"
 	gojwt "github.com/golang-jwt/jwt/v5"
 	"golang.org/x/crypto/bcrypt"
-	"gorm.io/gorm"
 )
 
 var (
@@ -26,7 +25,7 @@ const (
 	JWT_Refresh_Timeout time.Duration = time.Hour * 3
 )
 
-func AuthMiddleware() *jwt.GinJWTMiddleware {
+func AuthMiddleware(repos *repositories.Repos) *jwt.GinJWTMiddleware {
 	return &jwt.GinJWTMiddleware{
 		Realm: "online-store-api",
 
@@ -40,7 +39,7 @@ func AuthMiddleware() *jwt.GinJWTMiddleware {
 
 		IdentityKey:     identityKey,
 		IdentityHandler: identityHandler(),
-		Authenticator:   authenticator(),
+		Authenticator:   authenticator(&repos.Users),
 		Authorizer:      authorizator(),
 		Unauthorized:    unauthorized(),
 		PayloadFunc:     payloadFunc(),
@@ -50,7 +49,7 @@ func AuthMiddleware() *jwt.GinJWTMiddleware {
 
 func payloadFunc() func(data any) gojwt.MapClaims {
 	return func(data any) gojwt.MapClaims {
-		if v, ok := data.(models.User); ok {
+		if v, ok := data.(*models.User); ok {
 			return gojwt.MapClaims{
 				identityKey: v.Username,
 				roleKey:     v.Role,
@@ -72,7 +71,7 @@ func identityHandler() func(c *gin.Context) any {
 	}
 }
 
-func authenticator() func(c *gin.Context) (any, error) {
+func authenticator(userRepo *repositories.UserRepository) func(c *gin.Context) (any, error) {
 	return func(c *gin.Context) (any, error) {
 		var login models.LoginRequest
 		if err := c.Bind(&login); err != nil {
@@ -89,9 +88,9 @@ func authenticator() func(c *gin.Context) (any, error) {
 		password := login.Password
 
 		/* let's check our database for this user */
-		user, err := gorm.G[models.User](DB()).Where("username = ?", username).First(context.Background())
+		user, err := userRepo.FindByUsername(c.Request.Context(), username)
 		if err != nil {
-			if errors.Is(err, gorm.ErrRecordNotFound) {
+			if errors.Is(err, repositories.ErrNotFound) {
 				return nil, models.Unauthorized(jwt.ErrFailedAuthentication)
 			}
 			return nil, models.Unauthorized(err)
