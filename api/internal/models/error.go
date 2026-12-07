@@ -29,7 +29,7 @@ func (ae *APIError) FromValidationErrors(errs *validator.ValidationErrors, detai
 
 /* Converts a generic error to a validation error */
 func (ae *APIError) FromError(err error) {
-	var a APIError
+	var a *APIError = &APIError{}
 	if ok := errors.As(err, &a); ok {
 		ae.Status = a.Status
 		ae.Detail = a.Detail
