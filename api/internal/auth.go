@@ -1,11 +1,22 @@
 package internal
 
 import (
+	"context"
+	"net/http"
 	"online-store-api/internal/models"
 	"strings"
 	"time"
 
+	jwt "github.com/appleboy/gin-jwt/v3"
 	"github.com/gin-gonic/gin"
+	gojwt "github.com/golang-jwt/jwt/v5"
+	"golang.org/x/crypto/bcrypt"
+	"gorm.io/gorm"
+)
+
+var (
+	identityKey = "id"
+	roleKey     = "role"
 )
 
 const (
@@ -13,6 +24,67 @@ const (
 	JWT_Access_Timeout  time.Duration = time.Minute * 15
 	JWT_Refresh_Timeout time.Duration = time.Hour * 3
 )
+
+func AuthMiddleware() *jwt.GinJWTMiddleware {
+	return &jwt.GinJWTMiddleware{
+		Realm: "online-store-api",
+
+		Key:            []byte(Env().JWTSecret),
+		Timeout:        JWT_Access_Timeout,
+		MaxRefresh:     JWT_Refresh_Timeout,
+		SecureCookie:   true,
+		CookieHTTPOnly: true,
+		CookieSameSite: http.SameSiteStrictMode,
+		SendCookie:     true,
+
+		IdentityKey:   identityKey,
+		Authenticator: authenticator(),
+		Authorizer:    authorizator(),
+		TimeFunc:      time.Now,
+	}
+}
+
+func payloadFunc() func(data any) gojwt.MapClaims {
+	return func(data any) gojwt.MapClaims {
+		if v, ok := data.(*models.User); ok {
+			return gojwt.MapClaims{
+				identityKey: v.Username,
+				roleKey:     v.Role,
+			}
+		}
+		return gojwt.MapClaims{}
+	}
+}
+
+func authenticator() func(c *gin.Context) (any, error) {
+	return func(c *gin.Context) (any, error) {
+		var login models.LoginRequest
+		if err := c.Bind(&login); err != nil {
+			return nil, err
+		}
+
+		username := login.Username
+		password := login.Password
+
+		/* let's check our database for this user */
+		user, err := gorm.G[models.User](DB()).Select("WHERE username = %s", username).First(context.Background())
+		if err != nil {
+			if err == gorm.ErrRecordNotFound {
+				return nil, jwt.ErrFailedAuthentication
+			}
+			return nil, err
+		}
+
+		/* user does exist! */
+
+		/* check if password hash and current password match */
+		if err = bcrypt.CompareHashAndPassword(user.PasswordHash, []byte(password)); err != nil {
+			return user, nil
+		}
+
+		return nil, jwt.ErrFailedAuthentication
+	}
+}
 
 func authorizator() func(c *gin.Context, data any) bool {
 	return func(c *gin.Context, data any) bool {
