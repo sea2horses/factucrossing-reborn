@@ -28,6 +28,16 @@ func (r Role) MarshalJSON() ([]byte, error) {
 	return json.Marshal(r.String())
 }
 
+func (r *Role) UnmarshalJSON(data []byte) error {
+	var rr uint8
+	err := json.Unmarshal(data, &rr)
+	if err != nil {
+		return err
+	}
+	*r = Role(rr)
+	return nil
+}
+
 type User struct {
 	BaseModel           /* embed base model! */
 	Username     string `json:"username" binding:"required"`

@@ -35,8 +35,6 @@ func ValidateFields[T Validatable](data T) (*validator.ValidationErrors, error) 
 	return nil, err
 }
 
-func ToValidationErrors()
-
 func Validator() *validator.Validate {
 	if validate == nil {
 		Logger().Error("use of validator before setup")
@@ -51,6 +49,7 @@ func SetupValidator() error {
 
 	if v, ok = binding.Validator.Engine().(*validator.Validate); !ok {
 		Logger().Error("gin validator engine mismatch, cannot setup validator")
+		return errors.New("could not set up validator")
 	}
 
 	/* use json names instead! */

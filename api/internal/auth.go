@@ -50,7 +50,7 @@ func AuthMiddleware() *jwt.GinJWTMiddleware {
 
 func payloadFunc() func(data any) gojwt.MapClaims {
 	return func(data any) gojwt.MapClaims {
-		if v, ok := data.(*models.User); ok {
+		if v, ok := data.(models.User); ok {
 			return gojwt.MapClaims{
 				identityKey: v.Username,
 				roleKey:     v.Role,
@@ -89,9 +89,9 @@ func authenticator() func(c *gin.Context) (any, error) {
 		password := login.Password
 
 		/* let's check our database for this user */
-		user, err := gorm.G[models.User](DB()).Select("WHERE username = %s", username).First(context.Background())
+		user, err := gorm.G[models.User](DB()).Where("username = ?", username).First(context.Background())
 		if err != nil {
-			if err == gorm.ErrRecordNotFound {
+			if errors.Is(err, gorm.ErrRecordNotFound) {
 				return nil, models.Unauthorized(jwt.ErrFailedAuthentication)
 			}
 			return nil, models.Unauthorized(err)
@@ -100,7 +100,7 @@ func authenticator() func(c *gin.Context) (any, error) {
 		/* user does exist! */
 
 		/* check if password hash and current password match */
-		if err = bcrypt.CompareHashAndPassword(user.PasswordHash, []byte(password)); err != nil {
+		if err = bcrypt.CompareHashAndPassword(user.PasswordHash, []byte(password)); err == nil {
 			return user, nil
 		}
 

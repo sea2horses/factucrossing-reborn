@@ -6,11 +6,9 @@ import (
 )
 
 func RegisterRoutes(r *gin.Engine, authMiddleware *jwt.GinJWTMiddleware) {
-	r.Use(authMiddleware.MiddlewareFunc())
-
-	r.Group("/auth")
+	auth := r.Group("/auth")
 	{
-		r.POST("/login", authMiddleware.LoginHandler)
-		r.POST("/refresh", authMiddleware.RefreshHandler)
+		auth.POST("/login", authMiddleware.LoginHandler)
+		auth.POST("/refresh", authMiddleware.RefreshHandler)
 	}
 }
