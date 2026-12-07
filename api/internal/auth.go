@@ -63,7 +63,8 @@ func identityHandler() func(c *gin.Context) any {
 	return func(c *gin.Context) any {
 		claims := jwt.ExtractClaims(c)
 		username := claims[identityKey].(string)
-		role := claims[roleKey].(models.Role)
+		roleStr := claims[roleKey].(string)
+		role := models.ParseRole(roleStr)
 		return &models.User{
 			Username: username,
 			Role:     role,
@@ -71,6 +72,23 @@ func identityHandler() func(c *gin.Context) any {
 	}
 }
 
+<<<<<<< Updated upstream
+=======
+func VerifyHandler(c *gin.Context) {
+	v, ok := c.Get(identityKey)
+	user, isUser := v.(*models.User)
+	if !ok || !isUser {
+		c.JSON(http.StatusUnauthorized, models.Unauthorized(errors.New("no / invalid session")))
+	}
+	claims := jwt.ExtractClaims(c)
+	c.JSON(http.StatusOK, gin.H{
+		"username":   user.Username,
+		"role":       user.Role,
+		"expires_at": claims["exp"],
+	})
+}
+
+>>>>>>> Stashed changes
 func authenticator(userRepo *repositories.UserRepository) func(c *gin.Context) (any, error) {
 	return func(c *gin.Context) (any, error) {
 		var login models.LoginRequest

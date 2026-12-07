@@ -2,11 +2,15 @@ package main
 
 import (
 	"online-store-api/internal"
+	"online-store-api/internal/repositories"
 
 	"github.com/gin-gonic/gin"
 )
 
+const PORT = 8080
+
 func main() {
+	/* set up everything needed! */
 	setup()
 
 	/* gin default's engine */
@@ -15,7 +19,23 @@ func main() {
 	engine.Use(gin.Logger())
 	engine.Use(gin.Recovery())
 
+	/* Set up repositories */
+	repos := repositories.Repos{
+		Users: *repositories.NewUserRepository(internal.DB()),
+	}
+
 	/* set up auth middleware */
+	authMiddleware := internal.AuthMiddleware(&repos)
+
+	/* register routes */
+	internal.RegisterRoutes(engine, authMiddleware)
+
+	internal.Logger().Info("server starting...", "port", PORT)
+
+	err := engine.Run()
+	if err != nil {
+		internal.Logger().Error("error on server!", "error", err)
+	}
 }
 
 func setup() {
@@ -37,6 +57,12 @@ func setup() {
 	conn.FromConfig(internal.Env())
 
 	err = internal.ConnectDB(&conn)
+	if err != nil {
+		panic(err)
+	}
+
+	/* migrations */
+	err = internal.AutoMigrations(internal.DB())
 	if err != nil {
 		panic(err)
 	}

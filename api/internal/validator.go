@@ -7,6 +7,7 @@ import (
 
 	"github.com/gin-gonic/gin/binding"
 	"github.com/go-playground/validator/v10"
+	"github.com/iancoleman/strcase"
 )
 
 type Validatable interface {
@@ -57,11 +58,11 @@ func SetupValidator() error {
 		name, _, ok := strings.Cut(fld.Tag.Get("json"), ",")
 
 		if !ok {
-			logger.Warn("field does not have a json tag, ignoring", "field", fld.Name)
+			name = strcase.ToSnake(name)
 		}
 
 		// skip if tag key says it should be ignored
-		if name == "-" || !ok {
+		if name == "-" {
 			return ""
 		}
 		return name
