@@ -27,9 +27,13 @@ func (r Repository[T]) ListAll(ctx context.Context) ([]T, error) {
 }
 
 func (r Repository[T]) List(ctx context.Context, base gorm.Interface[T], params models.PaginatedParams) (*models.PaginatedResponse[T], error) {
-	/* + 1 to check for next page availability */
-	limit := params.PageSize + 1
+	limit := params.PageSize
 	offset := (params.Page - 1) * params.PageSize
+
+	total, err := base.Count(ctx, "*")
+	if err != nil {
+		return nil, translate(err)
+	}
 
 	data, err := base.
 		Order("id").
@@ -40,31 +44,12 @@ func (r Repository[T]) List(ctx context.Context, base gorm.Interface[T], params 
 		return nil, translate(err)
 	}
 
-	/* Check what would be the first result of the previous page to see if it exists */
-	var prev bool = false
-	if offset >= params.PageSize {
-		p, err := base.
-			Order("id").
-			Limit(1).
-			Offset(offset - params.PageSize).
-			Find(ctx)
-
-		if err != nil {
-			return nil, translate(err)
-		}
-
-		prev = len(p) > 0
-	}
-
-	var next bool = false
-	/* Check for next */
-	if len(data) > params.PageSize {
-		next = true
-		/* Cutoff the last */
-		data = data[:params.PageSize]
-	}
+	/* if current offset - params.pageSize would give a result, there could be a previous page */
+	next := (offset+params.PageSize >= int(total))
+	prev := (offset-params.PageSize <= int(total)) && (offset-params.PageSize > 0)
 
 	return &models.PaginatedResponse[T]{
+		Total:    uint(total),
 		Current:  uint(params.Page),
 		Next:     next,
 		Previous: prev,

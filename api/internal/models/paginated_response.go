@@ -3,6 +3,7 @@ package models
 import "github.com/go-playground/validator/v10"
 
 type PaginatedResponse[T any] struct {
+	Total    uint `json:"total"`    /* total of objects matched */
 	Current  uint `json:"current"`  /* current page */
 	Previous bool `json:"previous"` /* whether there is a previous page */
 	Next     bool `json:"next"`     /* whether there is a next page */
