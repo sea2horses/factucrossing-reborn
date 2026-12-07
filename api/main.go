@@ -12,6 +12,9 @@ func main() {
 	/* gin default's engine */
 	engine := gin.Default()
 
+	engine.Use(gin.Logger())
+	engine.Use(gin.Recovery())
+
 	/* set up auth middleware */
 }
 

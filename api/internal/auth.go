@@ -38,12 +38,13 @@ func AuthMiddleware() *jwt.GinJWTMiddleware {
 		CookieSameSite: http.SameSiteStrictMode,
 		SendCookie:     true,
 
-		IdentityKey:   identityKey,
-		Authenticator: authenticator(),
-		Authorizer:    authorizator(),
-		Unauthorized:  unauthorized(),
-		PayloadFunc:   payloadFunc(),
-		TimeFunc:      time.Now,
+		IdentityKey:     identityKey,
+		IdentityHandler: identityHandler(),
+		Authenticator:   authenticator(),
+		Authorizer:      authorizator(),
+		Unauthorized:    unauthorized(),
+		PayloadFunc:     payloadFunc(),
+		TimeFunc:        time.Now,
 	}
 }
 
@@ -56,6 +57,18 @@ func payloadFunc() func(data any) gojwt.MapClaims {
 			}
 		}
 		return gojwt.MapClaims{}
+	}
+}
+
+func identityHandler() func(c *gin.Context) any {
+	return func(c *gin.Context) any {
+		claims := jwt.ExtractClaims(c)
+		username := claims[identityKey].(string)
+		role := claims[roleKey].(models.Role)
+		return &models.User{
+			Username: username,
+			Role:     role,
+		}
 	}
 }
 
