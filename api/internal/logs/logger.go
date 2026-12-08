@@ -1,4 +1,4 @@
-package internal
+package logs
 
 import (
 	"log/slog"

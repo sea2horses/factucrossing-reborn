@@ -2,6 +2,7 @@ package mail
 
 import (
 	"fmt"
+	"online-store-api/internal/environment"
 	"strings"
 )
 
@@ -12,7 +13,7 @@ const (
 	TLS
 )
 
-func Parse(s string) (EncryptionType, error) {
+func ParseEncryptionType(s string) (EncryptionType, error) {
 	switch strings.TrimSpace(strings.ToLower(s)) {
 	case "ssl":
 		return SSL, nil
@@ -24,9 +25,23 @@ func Parse(s string) (EncryptionType, error) {
 }
 
 type SMTPConfig struct {
-	SmtpHost       string
-	SmtpPort       uint16
-	SmtpEncrpytion EncryptionType
-	SmtpUsername   string
-	SmtpPassword   string
+	Host       string
+	Port       uint16
+	Encryption EncryptionType
+	Username   string
+	Password   string
+}
+
+func (smtp *SMTPConfig) FromConfig(env *environment.EnvConfig) error {
+	var err error
+	smtp.Encryption, err = ParseEncryptionType(env.SmtpEncryption)
+	if err != nil {
+		return err
+	}
+	smtp.Host = env.SmtpHost
+	smtp.Port = env.SmtpPort
+	smtp.Username = env.SmtpUsername
+	smtp.Password = env.SmtpPassword
+
+	return nil
 }

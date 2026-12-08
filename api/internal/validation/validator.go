@@ -1,7 +1,8 @@
-package internal
+package validation
 
 import (
 	"errors"
+	"online-store-api/internal/logs"
 	"reflect"
 	"strings"
 
@@ -38,7 +39,7 @@ func ValidateFields[T Validatable](data T) (*validator.ValidationErrors, error) 
 
 func Validator() *validator.Validate {
 	if validate == nil {
-		Logger().Error("use of validator before setup")
+		logs.Logger().Error("use of validator before setup")
 		panic("cannot use nil validator, use SetupValidator() before calling")
 	}
 	return validate
@@ -49,7 +50,7 @@ func SetupValidator() error {
 	var ok bool
 
 	if v, ok = binding.Validator.Engine().(*validator.Validate); !ok {
-		Logger().Error("gin validator engine mismatch, cannot setup validator")
+		logs.Logger().Error("gin validator engine mismatch, cannot setup validator")
 		return errors.New("could not set up validator")
 	}
 

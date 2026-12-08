@@ -1,7 +1,9 @@
-package internal
+package environment
 
 import (
 	"errors"
+	"online-store-api/internal/logs"
+	"online-store-api/internal/validation"
 
 	"github.com/caarlos0/env/v11"
 	"github.com/go-playground/validator/v10"
@@ -40,13 +42,13 @@ func SetupEnv() error {
 	/* parse config from environment variables */
 	environment, err := env.ParseAs[EnvConfig]()
 	if err != nil {
-		Logger().Error("environment config failed", "error", err)
+		logs.Logger().Error("environment config failed", "error", err)
 		return errors.New("could not parse environment config")
 	}
 
-	err = Validate(&environment)
+	err = validation.Validate(&environment)
 	if err != nil {
-		Logger().Error("environment config failed", "error", err)
+		logs.Logger().Error("environment config failed", "error", err)
 		return errors.New("error validating environment config")
 	}
 
@@ -56,7 +58,7 @@ func SetupEnv() error {
 
 func Env() *EnvConfig {
 	if envConfig == nil {
-		Logger().Error("use of envs before setup")
+		logs.Logger().Error("use of envs before setup")
 		panic("cannot use nil config, use SetupEnv() before calling")
 	}
 	return envConfig

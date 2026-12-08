@@ -3,8 +3,11 @@ package internal
 import (
 	"errors"
 	"net/http"
+	"online-store-api/internal/environment"
+	"online-store-api/internal/logs"
 	"online-store-api/internal/models"
 	"online-store-api/internal/repositories"
+	"online-store-api/internal/validation"
 	"strings"
 	"time"
 
@@ -29,7 +32,7 @@ func AuthMiddleware(repos *repositories.Repos) *jwt.GinJWTMiddleware {
 	return &jwt.GinJWTMiddleware{
 		Realm: "online-store-api",
 
-		Key:            []byte(Env().JWTSecret),
+		Key:            []byte(environment.Env().JWTSecret),
 		Timeout:        JWT_Access_Timeout,
 		MaxRefresh:     JWT_Refresh_Timeout,
 		SecureCookie:   true,
@@ -94,7 +97,7 @@ func authenticator(userRepo *repositories.UserRepository) func(c *gin.Context) (
 		}
 
 		/* validate the fields */
-		err := Validate(&login)
+		err := validation.Validate(&login)
 		if err != nil {
 			return nil, models.BadRequest(err)
 		}
@@ -131,7 +134,7 @@ func authorizator() func(c *gin.Context, data any) bool {
 
 		path := c.Request.URL.Path
 
-		Logger().Debug("authorization check!", "user", user.Username, "role", user.Role, "path", path, "method", c.Request.Method)
+		logs.Logger().Debug("authorization check!", "user", user.Username, "role", user.Role, "path", path, "method", c.Request.Method)
 
 		/* TODO: do something more fancy for authentication */
 		if user.Role == models.ADMIN {
