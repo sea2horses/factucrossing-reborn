@@ -15,12 +15,15 @@ type BodyType uint8
 
 const (
 	TEXT BodyType = iota
+	HTML
 )
 
 func (bt BodyType) TypeString() string {
 	switch bt {
 	case TEXT:
 		return "text/plain"
+	case HTML:
+		return "text/html"
 	default:
 		logs.Logger().Warn("mail body type not recognized, defaulting to plain text", "body_type", bt)
 		return "text/plain"
