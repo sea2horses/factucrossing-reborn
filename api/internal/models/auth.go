@@ -2,8 +2,10 @@ package models
 
 import (
 	"encoding/json"
+	"time"
 
 	"github.com/go-playground/validator/v10"
+	"github.com/google/uuid"
 )
 
 type Role uint8
@@ -55,6 +57,7 @@ type User struct {
 	FirstName    string `json:"first_name"`
 	LastName     string `json:"last_name"`
 	Email        string `json:"email"`
+	Verified     bool   `json:"verified"`
 	PasswordHash []byte `json:"-"`
 	Role         Role   `json:"role"`
 }
@@ -73,4 +76,10 @@ type RegisterRequest struct {
 	Email           string `json:"email" binding:"required,email"`
 	Password        string `json:"password" binding:"required,min=8"`
 	ConfirmPassword string `json:"confirm_password" binding:"required,min=8"`
+}
+
+type TokenVerifications struct {
+	UserId    uuid.UUID `gorm:"primaryKey" json:"user_id"`
+	Token     []byte    `gorm:"unique" json:"token"` /* hash of the generated numbers! */
+	ExpiresAt time.Time `json:"time"`
 }

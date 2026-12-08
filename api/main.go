@@ -2,10 +2,11 @@ package main
 
 import (
 	"fmt"
+	"online-store-api/auth"
 	"online-store-api/internal"
 	"online-store-api/internal/environment"
 	"online-store-api/internal/logs"
-	"online-store-api/internal/repositories"
+	"online-store-api/internal/repositories/repos"
 	"online-store-api/internal/validation"
 
 	jwt "github.com/appleboy/gin-jwt/v3"
@@ -22,12 +23,10 @@ func main() {
 	engine := gin.Default()
 
 	/* Set up repositories */
-	repos := repositories.Repos{
-		Users: *repositories.NewUserRepository(internal.DB()),
-	}
+	repos := repos.InitRepos(internal.DB())
 
 	/* set up auth middleware */
-	authMiddleware, err := jwt.New(internal.AuthMiddleware(&repos))
+	authMiddleware, err := jwt.New(auth.AuthMiddleware(repos))
 	if err != nil {
 		panic(err)
 	}

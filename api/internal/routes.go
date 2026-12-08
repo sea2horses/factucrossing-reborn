@@ -1,15 +1,17 @@
 package internal
 
 import (
+	"online-store-api/auth"
+
 	jwt "github.com/appleboy/gin-jwt/v3"
 	"github.com/gin-gonic/gin"
 )
 
 func RegisterRoutes(r *gin.Engine, authMiddleware *jwt.GinJWTMiddleware) {
-	auth := r.Group("/auth")
+	g_auth := r.Group("/auth")
 	{
-		auth.POST("/login", authMiddleware.LoginHandler)
-		auth.POST("/refresh", authMiddleware.RefreshHandler)
-		auth.POST("/verify", VerifyHandler)
+		g_auth.POST("/login", authMiddleware.LoginHandler)
+		g_auth.POST("/refresh", authMiddleware.RefreshHandler)
+		g_auth.POST("/verify", auth.VerifyHandler)
 	}
 }

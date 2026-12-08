@@ -2,53 +2,18 @@ package internal
 
 import (
 	"errors"
-	"net/http"
-	"online-store-api/internal/environment"
 	"online-store-api/internal/logs"
 	"online-store-api/internal/models"
 	"online-store-api/internal/repositories"
+	auth_repositories "online-store-api/internal/repositories/auth"
 	"online-store-api/internal/validation"
 	"strings"
-	"time"
 
 	jwt "github.com/appleboy/gin-jwt/v3"
 	"github.com/gin-gonic/gin"
 	gojwt "github.com/golang-jwt/jwt/v5"
 	"golang.org/x/crypto/bcrypt"
 )
-
-var (
-	identityKey = "id"
-	roleKey     = "role"
-)
-
-const (
-	JWT_Realm           string        = "online-store-api"
-	JWT_Access_Timeout  time.Duration = time.Minute * 15
-	JWT_Refresh_Timeout time.Duration = time.Hour * 3
-)
-
-func AuthMiddleware(repos *repositories.Repos) *jwt.GinJWTMiddleware {
-	return &jwt.GinJWTMiddleware{
-		Realm: "online-store-api",
-
-		Key:            []byte(environment.Env().JWTSecret),
-		Timeout:        JWT_Access_Timeout,
-		MaxRefresh:     JWT_Refresh_Timeout,
-		SecureCookie:   true,
-		CookieHTTPOnly: true,
-		CookieSameSite: http.SameSiteStrictMode,
-		SendCookie:     true,
-
-		IdentityKey:     identityKey,
-		IdentityHandler: identityHandler(),
-		Authenticator:   authenticator(&repos.Users),
-		Authorizer:      authorizator(),
-		Unauthorized:    unauthorized(),
-		PayloadFunc:     payloadFunc(),
-		TimeFunc:        time.Now,
-	}
-}
 
 func payloadFunc() func(data any) gojwt.MapClaims {
 	return func(data any) gojwt.MapClaims {
@@ -75,21 +40,7 @@ func identityHandler() func(c *gin.Context) any {
 	}
 }
 
-func VerifyHandler(c *gin.Context) {
-	v, ok := c.Get(identityKey)
-	user, isUser := v.(*models.User)
-	if !ok || !isUser {
-		c.JSON(http.StatusUnauthorized, models.Unauthorized(errors.New("no / invalid session")))
-	}
-	claims := jwt.ExtractClaims(c)
-	c.JSON(http.StatusOK, gin.H{
-		"username":   user.Username,
-		"role":       user.Role,
-		"expires_at": claims["exp"],
-	})
-}
-
-func authenticator(userRepo *repositories.UserRepository) func(c *gin.Context) (any, error) {
+func authenticator(userRepo *auth_repositories.UserRepository) func(c *gin.Context) (any, error) {
 	return func(c *gin.Context) (any, error) {
 		var login models.LoginRequest
 		if err := c.Bind(&login); err != nil {

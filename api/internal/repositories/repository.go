@@ -11,7 +11,7 @@ import (
 
 var ErrNotFound = errors.New("record not found")
 
-func translate(err error) error {
+func TranslateError(err error) error {
 	if errors.Is(err, gorm.ErrRecordNotFound) {
 		return ErrNotFound
 	}
@@ -19,11 +19,11 @@ func translate(err error) error {
 }
 
 type Repository[T any] struct {
-	db *gorm.DB
+	DB *gorm.DB
 }
 
 func (r Repository[T]) ListAll(ctx context.Context) ([]T, error) {
-	return gorm.G[T](r.db).Find(ctx)
+	return gorm.G[T](r.DB).Find(ctx)
 }
 
 func (r Repository[T]) List(ctx context.Context, base gorm.Interface[T], params models.PaginatedParams) (*models.PaginatedResponse[T], error) {
@@ -32,7 +32,7 @@ func (r Repository[T]) List(ctx context.Context, base gorm.Interface[T], params 
 
 	total, err := base.Count(ctx, "*")
 	if err != nil {
-		return nil, translate(err)
+		return nil, TranslateError(err)
 	}
 
 	data, err := base.
@@ -41,7 +41,7 @@ func (r Repository[T]) List(ctx context.Context, base gorm.Interface[T], params 
 		Offset(offset).
 		Find(ctx)
 	if err != nil {
-		return nil, translate(err)
+		return nil, TranslateError(err)
 	}
 
 	/* if current offset - params.pageSize would give a result, there could be a previous page */
@@ -58,18 +58,18 @@ func (r Repository[T]) List(ctx context.Context, base gorm.Interface[T], params 
 }
 
 func (r Repository[T]) FindByID(ctx context.Context, id uuid.UUID) (*T, error) {
-	v, err := gorm.G[T](r.db).Where("id = ?", id).First(ctx)
+	v, err := gorm.G[T](r.DB).Where("id = ?", id).First(ctx)
 	if err != nil {
-		return nil, translate(err)
+		return nil, TranslateError(err)
 	}
 	return &v, nil
 }
 
 func (r Repository[T]) Create(ctx context.Context, v *T) error {
-	return gorm.G[T](r.db).Create(ctx, v)
+	return gorm.G[T](r.DB).Create(ctx, v)
 }
 
 func (r Repository[T]) DeleteByID(ctx context.Context, id uuid.UUID) error {
-	_, err := gorm.G[T](r.db).Where("id = ?", id).Delete(ctx)
+	_, err := gorm.G[T](r.DB).Where("id = ?", id).Delete(ctx)
 	return err
 }
