@@ -12,6 +12,6 @@ func RegisterRoutes(r *gin.Engine, authMiddleware *jwt.GinJWTMiddleware) {
 	{
 		g_auth.POST("/login", authMiddleware.LoginHandler)
 		g_auth.POST("/refresh", authMiddleware.RefreshHandler)
-		g_auth.POST("/verify", auth.VerifyHandler)
+		g_auth.POST("/verify", auth.SessionVerifyHandler)
 	}
 }
