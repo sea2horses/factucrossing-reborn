@@ -7,7 +7,7 @@ import (
 )
 
 func AutoMigrations(db *gorm.DB) error {
-	err := db.AutoMigrate(&models.User{})
+	err := db.AutoMigrate(&models.User{}, &models.TokenVerifications{})
 	if err != nil {
 		return err
 	}
