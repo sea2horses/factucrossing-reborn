@@ -2,18 +2,21 @@ package auth
 
 import (
 	"errors"
+	"net/http"
 	"online-store-api/internal/logs"
 	"online-store-api/internal/models"
 	"online-store-api/internal/repositories"
-	auth_repositories "online-store-api/internal/repositories/auth"
+	"online-store-api/internal/repositories/repos"
 	"online-store-api/internal/validation"
 	"strings"
 
 	jwt "github.com/appleboy/gin-jwt/v3"
+	"github.com/appleboy/gin-jwt/v3/core"
 	"github.com/gin-gonic/gin"
 	gojwt "github.com/golang-jwt/jwt/v5"
-	"golang.org/x/crypto/bcrypt"
 )
+
+const userKey string = "user"
 
 func payloadFunc() func(data any) gojwt.MapClaims {
 	return func(data any) gojwt.MapClaims {
@@ -30,17 +33,17 @@ func payloadFunc() func(data any) gojwt.MapClaims {
 func identityHandler() func(c *gin.Context) any {
 	return func(c *gin.Context) any {
 		claims := jwt.ExtractClaims(c)
-		username := claims[identityKey].(string)
-		roleStr := claims[roleKey].(string)
-		role := models.ParseRole(roleStr)
+		/* comma-ok so a malformed token can't panic the server */
+		username, _ := claims[identityKey].(string)
+		roleStr, _ := claims[roleKey].(string)
 		return &models.User{
 			Username: username,
-			Role:     role,
+			Role:     models.ParseRole(roleStr),
 		}
 	}
 }
 
-func authenticator(userRepo *auth_repositories.UserRepository) func(c *gin.Context) (any, error) {
+func authenticator(repos *repos.Repos) func(c *gin.Context) (any, error) {
 	return func(c *gin.Context) (any, error) {
 		var login models.LoginRequest
 		if err := c.ShouldBind(&login); err != nil {
@@ -53,11 +56,7 @@ func authenticator(userRepo *auth_repositories.UserRepository) func(c *gin.Conte
 			return nil, models.BadRequest(err)
 		}
 
-		username := login.Username
-		password := login.Password
-
-		/* let's check our database for this user */
-		user, err := userRepo.FindByUsername(c.Request.Context(), username)
+		user, err := LoginUser(c.Request.Context(), repos, &login)
 		if err != nil {
 			if errors.Is(err, repositories.ErrNotFound) {
 				return nil, models.Unauthorized(jwt.ErrFailedAuthentication)
@@ -65,14 +64,8 @@ func authenticator(userRepo *auth_repositories.UserRepository) func(c *gin.Conte
 			return nil, models.Unauthorized(err)
 		}
 
-		/* user does exist! */
-
-		/* check if password hash and current password match */
-		if err = bcrypt.CompareHashAndPassword(user.PasswordHash, []byte(password)); err == nil {
-			return user, nil
-		}
-
-		return nil, models.Unauthorized(jwt.ErrFailedAuthentication)
+		c.Set(userKey, user)
+		return user, nil
 	}
 }
 
@@ -87,13 +80,17 @@ func authorizator() func(c *gin.Context, data any) bool {
 
 		logs.Logger().Debug("authorization check!", "user", user.Username, "role", user.Role, "path", path, "method", c.Request.Method)
 
-		if !user.Verified {
-			return false
-		}
-
 		/* TODO: do something more fancy for authentication */
 		if user.Role == models.ADMIN {
 			return true
+		}
+
+		if strings.HasPrefix(path, "/auth/tokens") {
+			return true
+		}
+
+		if !user.Verified {
+			return false
 		}
 
 		/* all auth and user paths MUST be accessible by everyone! */
@@ -113,4 +110,15 @@ func unauthorized() func(c *gin.Context, code int, message string) {
 			models.Unauthorized(errors.New(message)),
 		)
 	}
+}
+
+func loginresponse(c *gin.Context, token *core.Token) {
+	result, ok := c.Get(userKey)
+	user, ok := result.(*models.User)
+	if !ok {
+		c.JSON(http.StatusInternalServerError, models.InternalServerError(errors.New("could not retrieve user to build response")))
+	}
+	c.Header("access", token.AccessToken)
+	c.Header("refresh", token.RefreshToken)
+	c.JSON(http.StatusOK, user)
 }

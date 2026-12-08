@@ -12,6 +12,7 @@ import (
 var (
 	identityKey = "id"
 	roleKey     = "role"
+	verifiedKey = "verified"
 )
 
 const (
@@ -33,8 +34,9 @@ func AuthMiddleware(repos *repos.Repos) *jwt.GinJWTMiddleware {
 		SendCookie:     true,
 
 		IdentityKey:     identityKey,
+		LoginResponse:   loginresponse,
 		IdentityHandler: identityHandler(),
-		Authenticator:   authenticator(repos.Users),
+		Authenticator:   authenticator(repos),
 		Authorizer:      authorizator(),
 		Unauthorized:    unauthorized(),
 		PayloadFunc:     payloadFunc(),

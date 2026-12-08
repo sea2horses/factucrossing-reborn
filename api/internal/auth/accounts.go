@@ -26,5 +26,17 @@ func RegisterUser(ctx context.Context, repos *repos.Repos, request *models.Regis
 		/* User by default */
 		Role: models.USER,
 	}
-	return &user, repositories.TranslateError(repos.Users.Create(ctx, &user))
+	return &user, repos.Users.Create(ctx, &user)
+}
+
+func LoginUser(ctx context.Context, repos *repos.Repos, request *models.LoginRequest) (*models.User, error) {
+	user, err := repos.Users.FindByUsername(ctx, request.Username)
+	if err != nil {
+		return nil, err
+	}
+	/* check if password hash and current password match */
+	if err = bcrypt.CompareHashAndPassword(user.PasswordHash, []byte(request.Password)); err != nil {
+		return nil, err
+	}
+	return user, nil
 }
