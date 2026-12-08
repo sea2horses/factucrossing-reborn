@@ -54,6 +54,7 @@ type User struct {
 	Username     string `gorm:"uniqueIndex" json:"username"`
 	FirstName    string `json:"first_name"`
 	LastName     string `json:"last_name"`
+	Email        string `json:"email"`
 	PasswordHash []byte `json:"-"`
 	Role         Role   `json:"role"`
 }
@@ -65,4 +66,11 @@ type LoginRequest struct {
 
 func (lr *LoginRequest) Validate(v *validator.Validate) error {
 	return v.Struct(lr)
+}
+
+type RegisterRequest struct {
+	Username        string `json:"username" binding:"required,min=5"`
+	Email           string `json:"email" binding:"required,email"`
+	Password        string `json:"password" binding:"required,min=8"`
+	ConfirmPassword string `json:"confirm_password" binding:"required,min=8"`
 }
