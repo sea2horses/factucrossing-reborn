@@ -43,13 +43,17 @@ func RequestVerificationHandler(repos *repos.Repos,
 		}
 
 		/* create verification */
-		err = RequestVerification(c.Request.Context(), repos, mhandler, id)
+		created, err := RequestVerification(c.Request.Context(), repos, mhandler, id)
 		if err != nil {
 			c.JSON(http.StatusInternalServerError, models.InternalServerError(err))
 			return
 		}
 
-		c.JSON(http.StatusCreated, gin.H{})
+		if created {
+			c.JSON(http.StatusCreated, gin.H{})
+		} else {
+			c.JSON(http.StatusOK, gin.H{})
+		}
 	}
 }
 
@@ -63,6 +67,11 @@ func ReceiveVerificationHandler(repos *repos.Repos,
 		var err error
 		if id, err = uuid.Parse(userId); len(userId) == 0 || err != nil {
 			c.JSON(http.StatusBadRequest, models.BadRequest(errors.New("must pass a valid user_id")))
+			return
+		}
+
+		if len(code) == 0 {
+			c.JSON(http.StatusBadGateway, models.BadRequest(errors.New("must pass a valid code")))
 			return
 		}
 

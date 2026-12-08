@@ -43,32 +43,34 @@ func (ve VerificationError) Error() string {
  * Also sends an email to the user's email, returns nil if code was created or user was already verified
  */
 func RequestVerification(ctx context.Context, repos *repos.Repos,
-	mhandler *mail.MailHandler, user_id uuid.UUID) error {
+	mhandler *mail.MailHandler, user_id uuid.UUID) (bool, error) {
 
+	logs.Logger().Debug("requested verification", "user_id", user_id)
 	user, err := repos.Users.FindByID(ctx, user_id)
 	if err != nil {
 		logs.Logger().Error("error getting user", "db_error", err)
 		if errors.Is(err, repositories.ErrNotFound) {
-			return UserDoesntExist
+			return false, UserDoesntExist
 		}
-		return TokenNotGenerated
+		return false, TokenNotGenerated
 	}
 
 	if user.Verified {
-		return nil
+		logs.Logger().Debug("user was already verified")
+		return false, nil
 	}
 
 	/* Check that a token doesn't already exist */
 	err = repos.Tokens.DeleteIfUserID(ctx, user.ID)
 	if err != nil && !errors.Is(err, repositories.ErrNotFound) {
 		logs.Logger().Error("Error while assuring token didn't already exist", "db_error", err)
-		return TokenNotGenerated
+		return false, TokenNotGenerated
 	}
 	/* Create code */
 	n, err := rand.Int(rand.Reader, big.NewInt(int64(math.Pow10(VERIFICATION_DIGITS))))
 	if err != nil {
 		logs.Logger().Error("verification token could not be generated", "rand_error", err)
-		return TokenNotGenerated
+		return false, TokenNotGenerated
 	}
 	/* pad it out: 0 -> 000000 */
 	code := fmt.Sprintf("%0*d", VERIFICATION_DIGITS, n.Int64())
@@ -76,8 +78,10 @@ func RequestVerification(ctx context.Context, repos *repos.Repos,
 	hash, err := bcrypt.GenerateFromPassword([]byte(code), ENCRYPTION_COST)
 	if err != nil {
 		logs.Logger().Error("verification token could not be generated", "hash_error", err)
-		return TokenNotGenerated
+		return false, TokenNotGenerated
 	}
+
+	logs.Logger().Debug("generated the code & hash", "n", n, "code", code, "hash", hash)
 
 	/* Expiration */
 	expires := time.Now().Add(time.Minute * TOKEN_EXPIRATION)
@@ -93,7 +97,7 @@ func RequestVerification(ctx context.Context, repos *repos.Repos,
 	err = repos.Tokens.Create(ctx, &token)
 	if err != nil {
 		logs.Logger().Error("verification token could not be generated", "db_error", err)
-		return TokenNotGenerated
+		return false, TokenNotGenerated
 	}
 
 	/* Compose the email */
@@ -115,12 +119,14 @@ This code expires in %d minutes.
 			),
 		},
 	)
+
+	logs.Logger().Debug("email was sent")
 	if err != nil {
 		logs.Logger().Error("verification token could not be sent by email", "error", err)
-		return TokenNotSent
+		return false, TokenNotSent
 	}
 
-	return nil
+	return true, nil
 }
 
 /*
@@ -130,6 +136,8 @@ This code expires in %d minutes.
  */
 func ReceiveVerification(ctx context.Context, repos *repos.Repos,
 	mhandler *mail.MailHandler, code string, user_id uuid.UUID) error {
+
+	logs.Logger().Debug("receiving verification", "user_id", user_id, "code", code)
 
 	user, err := repos.Users.FindByID(ctx, user_id)
 	if err != nil {
@@ -141,6 +149,7 @@ func ReceiveVerification(ctx context.Context, repos *repos.Repos,
 	}
 
 	if user.Verified {
+		logs.Logger().Debug("user was already verified")
 		return nil
 	}
 
@@ -156,6 +165,7 @@ func ReceiveVerification(ctx context.Context, repos *repos.Repos,
 		     * Yes, but they're meant to be temporary anyways!
 	*/
 	if len(code) != VERIFICATION_DIGITS {
+		logs.Logger().Debug("code does not match verification digits", "len(code)", len(code), "target_digits", VERIFICATION_DIGITS)
 		return InvalidToken
 	}
 
@@ -181,5 +191,6 @@ func ReceiveVerification(ctx context.Context, repos *repos.Repos,
 		return nil
 	}
 
+	logs.Logger().Debug("hash did not pass")
 	return InvalidToken
 }
