@@ -10,6 +10,8 @@ func RegisterRoutes(r *gin.Engine, config *ServerConfig) {
 	g_auth := r.Group("/auth")
 	{
 		g_auth.POST("/login", config.AuthMiddleware.LoginHandler)
+		g_auth.POST("/register", auth.RegisterHandler(config.Repositories))
+
 		g_auth.POST("/refresh", config.AuthMiddleware.RefreshHandler)
 		g_auth.POST("/verify", auth.SessionVerifyHandler)
 
