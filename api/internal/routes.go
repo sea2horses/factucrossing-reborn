@@ -1,7 +1,7 @@
 package internal
 
 import (
-	"online-store-api/auth"
+	"online-store-api/internal/auth"
 
 	jwt "github.com/appleboy/gin-jwt/v3"
 	"github.com/gin-gonic/gin"

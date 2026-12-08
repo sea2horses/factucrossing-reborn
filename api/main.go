@@ -2,8 +2,8 @@ package main
 
 import (
 	"fmt"
-	"online-store-api/auth"
 	"online-store-api/internal"
+	"online-store-api/internal/auth"
 	"online-store-api/internal/environment"
 	"online-store-api/internal/logs"
 	"online-store-api/internal/repositories/repos"
