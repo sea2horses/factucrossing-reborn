@@ -73,6 +73,8 @@ func (lr *LoginRequest) Validate(v *validator.Validate) error {
 
 type RegisterRequest struct {
 	Username        string `json:"username" binding:"required,min=5"`
+	FirstName       string `json:"first_name" binding:"required,min=4"`
+	LastName        string `json:"last_name" binding:"min=4"`
 	Email           string `json:"email" binding:"required,email"`
 	Password        string `json:"password" binding:"required,min=8"`
 	ConfirmPassword string `json:"confirm_password" binding:"required,min=8"`
