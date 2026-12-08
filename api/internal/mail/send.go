@@ -52,7 +52,7 @@ func (mh *MailHandler) SendMessage(recipient string, subject string, body Messag
 
 	message.SetBody(body.Type.TypeString(), body.Content)
 
-	logs.Logger().Debug("sendind email message", "recipient", recipient, "body", body)
+	logs.Logger().Debug("sending email message", "recipient", recipient, "body", body)
 
 	/* Send it! */
 	var err error

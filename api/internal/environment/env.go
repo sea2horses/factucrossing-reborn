@@ -24,7 +24,7 @@ type EnvConfig struct {
 	/* SMTP configuration */
 	SmtpHost       string `env:"SMTP_HOST" binding:"required"`
 	SmtpPort       uint16 `env:"SMTP_PORT" binding:"required"`
-	SmtpEncryption string `env:"SMTP_HOST" binding:"required"`
+	SmtpEncryption string `env:"SMTP_ENCRYPTION" binding:"required"`
 	SmtpUsername   string `env:"SMTP_USERNAME" binding:"required,email"`
 	SmtpPassword   string `env:"SMTP_PASSWORD" binding:"required"`
 }
