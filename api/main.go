@@ -7,6 +7,7 @@ import (
 	"online-store-api/internal/environment"
 	"online-store-api/internal/logs"
 	"online-store-api/internal/mail"
+	"online-store-api/internal/middleware"
 	"online-store-api/internal/repositories/repos"
 	"online-store-api/internal/validation"
 
@@ -22,6 +23,7 @@ func main() {
 
 	/* gin default's engine */
 	engine := gin.Default()
+	engine.Use(middleware.ErrorHandler())
 
 	/* Set up repositories */
 	repos := repos.InitRepos(internal.DB())
