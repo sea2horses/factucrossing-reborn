@@ -29,3 +29,9 @@ func (tr *TokenRepository) FindTokenByUserID(ctx context.Context, user_id uuid.U
 	}
 	return &v, nil
 }
+
+/* Makes sure no token with UserID exists */
+func (tr *TokenRepository) DeleteIfUserID(ctx context.Context, user_id uuid.UUID) error {
+	_, err := gorm.G[models.TokenVerifications](tr.DB).Where("user_id = ?", user_id).Delete(ctx)
+	return err
+}

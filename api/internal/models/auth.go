@@ -56,7 +56,7 @@ type User struct {
 	Username     string `gorm:"uniqueIndex" json:"username"`
 	FirstName    string `json:"first_name"`
 	LastName     string `json:"last_name"`
-	Email        string `json:"email"`
+	Email        string `gorm:"uniqueIndex" json:"email"`
 	Verified     bool   `json:"verified"`
 	PasswordHash []byte `json:"-"`
 	Role         Role   `json:"role"`

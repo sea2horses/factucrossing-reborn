@@ -58,6 +58,12 @@ func RequestVerification(ctx context.Context, repos *repos.Repos,
 		return nil
 	}
 
+	/* Check that a token doesn't already exist */
+	err = repos.Tokens.DeleteIfUserID(ctx, user.ID)
+	if err != nil && !errors.Is(err, repositories.ErrNotFound) {
+		logs.Logger().Error("Error while assuring token didn't already exist", "db_error", err)
+		return TokenNotGenerated
+	}
 	/* Create code */
 	n, err := rand.Int(rand.Reader, big.NewInt(int64(math.Pow10(VERIFICATION_DIGITS))))
 	if err != nil {

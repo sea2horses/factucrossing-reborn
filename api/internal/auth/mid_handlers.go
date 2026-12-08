@@ -79,7 +79,7 @@ func authorizator() func(c *gin.Context, data any) bool {
 			return false
 		}
 
-		path := c.Request.URL.Path
+		path := c.FullPath()
 
 		logs.Logger().Debug("authorization check!", "user", user.Username, "role", user.Role, "path", path, "method", c.Request.Method)
 
