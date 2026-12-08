@@ -1,9 +1,11 @@
 package auth_repositories
 
 import (
+	"context"
 	"online-store-api/internal/models"
 	"online-store-api/internal/repositories"
 
+	"github.com/google/uuid"
 	"gorm.io/gorm"
 )
 
@@ -17,4 +19,12 @@ func NewTokenRepository(db *gorm.DB, users *UserRepository) *TokenRepository {
 		DB:    db,
 		users: users,
 	}
+}
+
+func (tr *TokenRepository) FindTokenByUserID(ctx context.Context, user_id uuid.UUID) (*models.TokenVerifications, error) {
+	v, err := gorm.G[models.TokenVerifications](tr.DB).Where("user_id = ?", user_id).First(ctx)
+	if err != nil {
+		return nil, repositories.TranslateError(err)
+	}
+	return &v, nil
 }

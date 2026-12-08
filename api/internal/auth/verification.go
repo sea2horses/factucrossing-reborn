@@ -2,14 +2,18 @@ package auth
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"math"
 	"math/rand"
+	"online-store-api/internal/logs"
 	"online-store-api/internal/mail"
 	"online-store-api/internal/models"
-	auth_repositories "online-store-api/internal/repositories/auth"
+	"online-store-api/internal/repositories"
+	"online-store-api/internal/repositories/repos"
 	"time"
 
+	"github.com/google/uuid"
 	"golang.org/x/crypto/bcrypt"
 )
 
@@ -17,13 +21,37 @@ const VERIFICATION_DIGITS = 6 /* create a 6-digit number (000000-999999) */
 const ENCRYPTION_COST = bcrypt.DefaultCost
 const TOKEN_EXPIRATION = 5 /* 5 minutes for expiration */
 
+type VerificationError string
+
+const (
+	UserDoesntExist   VerificationError = "Given user doesn't exist"
+	TokenNotGenerated VerificationError = "Token could not be generated"
+	TokenNotSent      VerificationError = "Token could not be sent via email, please review your email address"
+	InvalidToken      VerificationError = "Token is invalid!"
+	TokenNotVerified  VerificationError = "There was an error verifying the token, try again later or try resending another one"
+)
+
+func (ve VerificationError) Error() string {
+	return string(ve)
+}
+
 /*
  * Requests a verification code be created for the given user
  *
  * Also sends an email to the user's email, returns nil if code was created or user was already verified
  */
-func RequestVerification(ctx context.Context, tokens *auth_repositories.TokenRepository,
-	user *models.User, mhandler *mail.MailHandler) error {
+func RequestVerification(ctx context.Context, repos *repos.Repos,
+	mhandler *mail.MailHandler, user_id uuid.UUID) error {
+
+	user, err := repos.Users.FindByID(ctx, user_id)
+	if err != nil {
+		logs.Logger().Error("error getting user", "db_error", err)
+		if errors.Is(err, repositories.ErrNotFound) {
+			return UserDoesntExist
+		}
+		return TokenNotGenerated
+	}
+
 	if user.Verified {
 		return nil
 	}
@@ -35,7 +63,8 @@ func RequestVerification(ctx context.Context, tokens *auth_repositories.TokenRep
 
 	hash, err := bcrypt.GenerateFromPassword([]byte(code), ENCRYPTION_COST)
 	if err != nil {
-		return err
+		logs.Logger().Error("verification token could not be generated", "hash_error", err)
+		return TokenNotGenerated
 	}
 
 	/* Expiration */
@@ -49,9 +78,10 @@ func RequestVerification(ctx context.Context, tokens *auth_repositories.TokenRep
 	}
 
 	/* Put it in the database */
-	err = tokens.Create(ctx, &token)
+	err = repos.Tokens.Create(ctx, &token)
 	if err != nil {
-		return err
+		logs.Logger().Error("verification token could not be generated", "db_error", err)
+		return TokenNotGenerated
 	}
 
 	/* Compose the email */
@@ -74,8 +104,65 @@ func RequestVerification(ctx context.Context, tokens *auth_repositories.TokenRep
 		},
 	)
 	if err != nil {
-		return err
+		logs.Logger().Error("verification token could not be sent by email", "error", err)
+		return TokenNotSent
 	}
 
 	return nil
+}
+
+/*
+ * Receives the verification code by the user
+ *
+ * Returns nil if either the user was already verified or verification was successful
+ */
+func ReceiveVerification(ctx context.Context, repos *repos.Repos,
+	mhandler *mail.MailHandler, code string, user_id uuid.UUID) error {
+
+	user, err := repos.Users.FindByID(ctx, user_id)
+	if err != nil {
+		logs.Logger().Error("error getting user", "db_error", err)
+		if errors.Is(err, repositories.ErrNotFound) {
+			return UserDoesntExist
+		}
+		return TokenNotGenerated
+	}
+
+	if user.Verified {
+		return nil
+	}
+
+	/* Let's go check! */
+
+	/*
+			 * You would ask yourself, can't we just do len(code) != VERIFICATION_DIGITS
+		     * and get out of here without needing a database query?
+		     *
+		     * Yes!
+		     *
+		     * But wouldn't that make all verification tokens in the database invalid?
+		     * Yes, but they're meant to be temporary anyways!
+	*/
+	if len(code) != VERIFICATION_DIGITS {
+		return InvalidToken
+	}
+
+	/* Let's fetch the token */
+	token, err := repos.Tokens.FindTokenByUserID(ctx, user.ID)
+	if err != nil {
+		logs.Logger().Error("Token could not be verified", "db_error", err)
+		return TokenNotVerified
+	}
+
+	/* Compare the token and the given code */
+	if err = bcrypt.CompareHashAndPassword(token.Token, []byte(code)); err != nil {
+		/*
+		 * Token IS brat
+		 *
+		 * This just won her the election
+		 */
+		return nil
+	}
+
+	return InvalidToken
 }

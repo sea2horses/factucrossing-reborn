@@ -5,10 +5,11 @@ import (
 	"net/http"
 	"online-store-api/internal/mail"
 	"online-store-api/internal/models"
-	auth_repositories "online-store-api/internal/repositories/auth"
+	"online-store-api/internal/repositories/repos"
 
 	jwt "github.com/appleboy/gin-jwt/v3"
 	"github.com/gin-gonic/gin"
+	"github.com/google/uuid"
 )
 
 /*
@@ -28,31 +29,58 @@ func SessionVerifyHandler(c *gin.Context) {
 	})
 }
 
-func RequestVerificationHandler(tokens *auth_repositories.TokenRepository,
-	mhandler *mail.MailHandler) func(g *gin.Context) {
-	return func(g *gin.Context) {
-		/* must pass the user to verify */
-		var user models.User
-		if err := g.Bind(&user); err != nil {
-			g.JSON(http.StatusBadRequest, models.BadRequest(err))
-			return
-		}
+func RequestVerificationHandler(repos *repos.Repos,
+	mhandler *mail.MailHandler) func(*gin.Context) {
+	return func(c *gin.Context) {
+		userId := c.Query("user_id")
 
-		/* check if user is verified */
-		if user.Verified {
-			g.JSON(http.StatusOK, gin.H{
-				"message": "user is already verified!",
-			})
-			return
+		var id uuid.UUID
+		var err error
+		if id, err = uuid.Parse(userId); len(userId) == 0 || err != nil {
+			c.JSON(http.StatusBadRequest, models.BadRequest(errors.New("must pass a valid user_id")))
 		}
 
 		/* create verification */
-		err := RequestVerification(g.Request.Context(), tokens, &user, mhandler)
+		err = RequestVerification(c.Request.Context(), repos, mhandler, id)
 		if err != nil {
-			g.JSON(http.StatusInternalServerError, models.InternalServerError(err))
+			c.JSON(http.StatusInternalServerError, models.InternalServerError(err))
 			return
 		}
 
-		g.JSON(http.StatusCreated, gin.H{})
+		c.JSON(http.StatusCreated, gin.H{})
+	}
+}
+
+func ReceiveVerificationHandler(repos *repos.Repos,
+	mhandler *mail.MailHandler) func(*gin.Context) {
+	return func(c *gin.Context) {
+		userId := c.Query("user_id")
+		code := c.Query("code")
+
+		var id uuid.UUID
+		var err error
+		if id, err = uuid.Parse(userId); len(userId) == 0 || err != nil {
+			c.JSON(http.StatusBadRequest, models.BadRequest(errors.New("must pass a valid user_id")))
+		}
+
+		/* create verification */
+		err = ReceiveVerification(c.Request.Context(), repos, mhandler, code, id)
+		if err != nil {
+			if errors.Is(err, TokenNotGenerated) {
+				c.JSON(http.StatusInternalServerError, models.InternalServerError(err))
+			} else {
+				c.JSON(http.StatusBadRequest, models.BadRequest(err))
+			}
+			return
+		}
+
+		/* now let's mark the user as verified */
+		err = repos.Users.MarkUserAsVerified(c.Request.Context(), id)
+		if err != nil {
+			c.JSON(http.StatusInternalServerError, models.InternalServerError(err))
+			return
+		}
+
+		c.JSON(http.StatusOK, gin.H{})
 	}
 }
