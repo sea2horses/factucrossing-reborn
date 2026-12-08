@@ -26,6 +26,7 @@ func SessionVerifyHandler(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{
 		"username":   user.Username,
 		"role":       user.Role,
+		"verified":   user.Verified,
 		"expires_at": claims["exp"],
 	})
 }

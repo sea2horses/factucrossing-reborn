@@ -24,6 +24,7 @@ func payloadFunc() func(data any) gojwt.MapClaims {
 			return gojwt.MapClaims{
 				identityKey: v.Username,
 				roleKey:     v.Role,
+				verifiedKey: v.Verified,
 			}
 		}
 		return gojwt.MapClaims{}
@@ -36,9 +37,11 @@ func identityHandler() func(c *gin.Context) any {
 		/* comma-ok so a malformed token can't panic the server */
 		username, _ := claims[identityKey].(string)
 		roleStr, _ := claims[roleKey].(string)
+		verified, _ := claims[verifiedKey].(bool)
 		return &models.User{
 			Username: username,
 			Role:     models.ParseRole(roleStr),
+			Verified: verified,
 		}
 	}
 }
@@ -85,7 +88,7 @@ func authorizator() func(c *gin.Context, data any) bool {
 			return true
 		}
 
-		if strings.HasPrefix(path, "/auth/tokens") {
+		if strings.HasPrefix(path, "/auth/session/") {
 			return true
 		}
 
