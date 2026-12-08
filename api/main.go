@@ -6,6 +6,7 @@ import (
 	"online-store-api/internal/auth"
 	"online-store-api/internal/environment"
 	"online-store-api/internal/logs"
+	"online-store-api/internal/mail"
 	"online-store-api/internal/repositories/repos"
 	"online-store-api/internal/validation"
 
@@ -25,6 +26,14 @@ func main() {
 	/* Set up repositories */
 	repos := repos.InitRepos(internal.DB())
 
+	/* set up mail handler */
+	var mailConfig mail.SMTPConfig
+	err := mailConfig.FromConfig(environment.Env())
+	if err != nil {
+		panic(err)
+	}
+	mhandler := mail.NewHandler(mailConfig)
+
 	/* set up auth middleware */
 	authMiddleware, err := jwt.New(auth.AuthMiddleware(repos))
 	if err != nil {
@@ -32,7 +41,11 @@ func main() {
 	}
 
 	/* register routes */
-	internal.RegisterRoutes(engine, authMiddleware)
+	internal.RegisterRoutes(engine, &internal.ServerConfig{
+		Repositories:   repos,
+		AuthMiddleware: authMiddleware,
+		MailHandler:    mhandler,
+	})
 
 	logs.Logger().Info("server starting...", "port", PORT)
 
