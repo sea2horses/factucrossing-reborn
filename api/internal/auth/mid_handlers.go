@@ -87,6 +87,10 @@ func authorizator() func(c *gin.Context, data any) bool {
 
 		logs.Logger().Debug("authorization check!", "user", user.Username, "role", user.Role, "path", path, "method", c.Request.Method)
 
+		if !user.Verified {
+			return false
+		}
+
 		/* TODO: do something more fancy for authentication */
 		if user.Role == models.ADMIN {
 			return true

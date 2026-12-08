@@ -45,7 +45,6 @@ const TOKEN_EXPIRATION = 5 /* 5 minutes for expiration */
  */
 func RequestVerification(ctx context.Context, tokens *auth_repositories.TokenRepository,
 	user *models.User, mhandler *mail.MailHandler) error {
-
 	if user.Verified {
 		return nil
 	}
@@ -100,4 +99,33 @@ func RequestVerification(ctx context.Context, tokens *auth_repositories.TokenRep
 	}
 
 	return nil
+}
+
+func RequestVerificationHandler(tokens *auth_repositories.TokenRepository,
+	mhandler *mail.MailHandler) func(g *gin.Context) {
+	return func(g *gin.Context) {
+		/* must pass the user to verify */
+		var user models.User
+		if err := g.Bind(&user); err != nil {
+			g.JSON(http.StatusBadRequest, models.BadRequest(err))
+			return
+		}
+
+		/* check if user is verified */
+		if user.Verified {
+			g.JSON(http.StatusOK, gin.H{
+				"message": "user is already verified!",
+			})
+			return
+		}
+
+		/* create verification */
+		err := RequestVerification(g.Request.Context(), tokens, &user, mhandler)
+		if err != nil {
+			g.JSON(http.StatusInternalServerError, models.InternalServerError(err))
+			return
+		}
+
+		g.JSON(http.StatusCreated, gin.H{})
+	}
 }
