@@ -43,7 +43,7 @@ func identityHandler() func(c *gin.Context) any {
 func authenticator(userRepo *auth_repositories.UserRepository) func(c *gin.Context) (any, error) {
 	return func(c *gin.Context) (any, error) {
 		var login models.LoginRequest
-		if err := c.Bind(&login); err != nil {
+		if err := c.ShouldBind(&login); err != nil {
 			return nil, err
 		}
 

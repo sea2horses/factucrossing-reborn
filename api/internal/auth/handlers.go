@@ -6,7 +6,6 @@ import (
 	"online-store-api/internal/mail"
 	"online-store-api/internal/models"
 	"online-store-api/internal/repositories/repos"
-	"online-store-api/internal/validation"
 
 	jwt "github.com/appleboy/gin-jwt/v3"
 	"github.com/gin-gonic/gin"
@@ -21,6 +20,7 @@ func SessionVerifyHandler(c *gin.Context) {
 	user, isUser := v.(*models.User)
 	if !ok || !isUser {
 		c.JSON(http.StatusUnauthorized, models.Unauthorized(errors.New("no / invalid session")))
+		return
 	}
 	claims := jwt.ExtractClaims(c)
 	c.JSON(http.StatusOK, gin.H{
@@ -90,14 +90,7 @@ func ReceiveVerificationHandler(repos *repos.Repos,
 func RegisterHandler(repos *repos.Repos) func(*gin.Context) {
 	return func(c *gin.Context) {
 		var request models.RegisterRequest
-		if err := c.Bind(&request); err != nil {
-			c.JSON(http.StatusBadRequest, models.BadRequest(err))
-			return
-		}
-
-		/* Let's validate the request! */
-		err := validation.Validate(&request)
-		if err != nil {
+		if err := c.ShouldBind(&request); err != nil {
 			c.JSON(http.StatusBadRequest, models.BadRequest(err))
 			return
 		}
@@ -105,7 +98,7 @@ func RegisterHandler(repos *repos.Repos) func(*gin.Context) {
 		/* Now let's try doing the request! */
 		user, err := RegisterUser(c.Request.Context(), repos, &request)
 		if err != nil {
-			c.JSON(http.StatusInternalServerError, models.BadRequest(err))
+			c.JSON(http.StatusInternalServerError, models.InternalServerError(err))
 			return
 		}
 
