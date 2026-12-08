@@ -21,8 +21,9 @@ func NewTokenRepository(db *gorm.DB, users *UserRepository) *TokenRepository {
 	}
 }
 
+/* Finds most recent token by UserID */
 func (tr *TokenRepository) FindTokenByUserID(ctx context.Context, user_id uuid.UUID) (*models.TokenVerifications, error) {
-	v, err := gorm.G[models.TokenVerifications](tr.DB).Where("user_id = ?", user_id).First(ctx)
+	v, err := gorm.G[models.TokenVerifications](tr.DB).Where("user_id = ?", user_id).Order("created_at desc").First(ctx)
 	if err != nil {
 		return nil, repositories.TranslateError(err)
 	}

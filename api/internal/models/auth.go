@@ -87,5 +87,6 @@ func (rr *RegisterRequest) Validate(v *validator.Validate) error {
 type TokenVerifications struct {
 	UserId    uuid.UUID `gorm:"primaryKey" json:"user_id"`
 	Token     []byte    `gorm:"unique" json:"token"` /* hash of the generated numbers! */
+	CreatedAt time.Time `json:"created_at"`
 	ExpiresAt time.Time `json:"time"`
 }
