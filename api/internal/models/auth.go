@@ -80,6 +80,10 @@ type RegisterRequest struct {
 	ConfirmPassword string `json:"confirm_password" binding:"required,min=8"`
 }
 
+func (rr *RegisterRequest) Validate(v *validator.Validate) error {
+	return v.Struct(rr)
+}
+
 type TokenVerifications struct {
 	UserId    uuid.UUID `gorm:"primaryKey" json:"user_id"`
 	Token     []byte    `gorm:"unique" json:"token"` /* hash of the generated numbers! */

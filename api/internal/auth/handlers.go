@@ -6,6 +6,7 @@ import (
 	"online-store-api/internal/mail"
 	"online-store-api/internal/models"
 	"online-store-api/internal/repositories/repos"
+	"online-store-api/internal/validation"
 
 	jwt "github.com/appleboy/gin-jwt/v3"
 	"github.com/gin-gonic/gin"
@@ -61,6 +62,7 @@ func ReceiveVerificationHandler(repos *repos.Repos,
 		var err error
 		if id, err = uuid.Parse(userId); len(userId) == 0 || err != nil {
 			c.JSON(http.StatusBadRequest, models.BadRequest(errors.New("must pass a valid user_id")))
+			return
 		}
 
 		/* create verification */
@@ -82,5 +84,31 @@ func ReceiveVerificationHandler(repos *repos.Repos,
 		}
 
 		c.JSON(http.StatusOK, gin.H{})
+	}
+}
+
+func RegisterHandler(repos *repos.Repos) func(*gin.Context) {
+	return func(c *gin.Context) {
+		var request models.RegisterRequest
+		if err := c.Bind(&request); err != nil {
+			c.JSON(http.StatusBadRequest, models.BadRequest(err))
+			return
+		}
+
+		/* Let's validate the request! */
+		err := validation.Validate(&request)
+		if err != nil {
+			c.JSON(http.StatusBadRequest, models.BadRequest(err))
+			return
+		}
+
+		/* Now let's try doing the request! */
+		user, err := RegisterUser(c.Request.Context(), repos, &request)
+		if err != nil {
+			c.JSON(http.StatusInternalServerError, models.BadRequest(err))
+			return
+		}
+
+		c.JSON(http.StatusOK, user)
 	}
 }
