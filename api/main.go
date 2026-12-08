@@ -3,7 +3,10 @@ package main
 import (
 	"fmt"
 	"online-store-api/internal"
+	"online-store-api/internal/environment"
+	"online-store-api/internal/logs"
 	"online-store-api/internal/repositories"
+	"online-store-api/internal/validation"
 
 	jwt "github.com/appleboy/gin-jwt/v3"
 	"github.com/gin-gonic/gin"
@@ -32,11 +35,11 @@ func main() {
 	/* register routes */
 	internal.RegisterRoutes(engine, authMiddleware)
 
-	internal.Logger().Info("server starting...", "port", PORT)
+	logs.Logger().Info("server starting...", "port", PORT)
 
 	err = engine.Run(fmt.Sprintf(":%d", PORT))
 	if err != nil {
-		internal.Logger().Error("error on server!", "error", err)
+		logs.Logger().Error("error on server!", "error", err)
 	}
 }
 
@@ -45,18 +48,18 @@ func setup() {
 	 * Setup validator, envs and database connection
 	 */
 
-	err := internal.SetupValidator()
+	err := validation.SetupValidator()
 	if err != nil {
 		panic(err)
 	}
 
-	err = internal.SetupEnv()
+	err = environment.SetupEnv()
 	if err != nil {
 		panic(err)
 	}
 
 	var conn internal.DBConnection
-	conn.FromConfig(internal.Env())
+	conn.FromConfig(environment.Env())
 
 	err = internal.ConnectDB(&conn)
 	if err != nil {
