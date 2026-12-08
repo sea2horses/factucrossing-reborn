@@ -1,0 +1,60 @@
+package mail
+
+import (
+	"online-store-api/internal/logs"
+
+	gomail "gopkg.in/mail.v2"
+)
+
+type MailHandler struct {
+	configuration *SMTPConfig
+	dialer        *gomail.Dialer
+}
+
+type BodyType uint8
+
+const (
+	TEXT BodyType = iota
+)
+
+func (bt BodyType) TypeString() string {
+	switch bt {
+	case TEXT:
+		return "text/plain"
+	default:
+		logs.Logger().Warn("mail body type not recognized, defaulting to plain text", "body_type", bt)
+		return "text/plain"
+	}
+}
+
+type MessageBody struct {
+	Content string
+	Type    BodyType
+}
+
+func NewHandler(config SMTPConfig) *MailHandler {
+	return &MailHandler{
+		configuration: &config,
+		dialer:        gomail.NewDialer(config.Host, int(config.Port), config.Username, config.Password),
+	}
+}
+
+func (mh *MailHandler) SendMessage(recipient string, subject string, body MessageBody) error {
+	/* compose message */
+	message := gomail.NewMessage()
+
+	message.SetHeader("From", mh.configuration.Username)
+	message.SetHeader("To", recipient)
+	message.SetHeader("Subject", subject)
+
+	message.SetBody(body.Type.TypeString(), body.Content)
+
+	logs.Logger().Debug("sendind email message", "recipient", recipient, "body", body)
+
+	/* Send it! */
+	var err error
+	if err = mh.dialer.DialAndSend(message); err != nil {
+		logs.Logger().Error("error sending email message", "error", err)
+	}
+	return err
+}
