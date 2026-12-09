@@ -3,6 +3,7 @@ package mail
 import (
 	"online-store-api/internal/logs"
 
+	"github.com/k3a/html2text"
 	gomail "gopkg.in/mail.v2"
 )
 
@@ -35,6 +36,21 @@ type MessageBody struct {
 	Type    BodyType
 }
 
+/* Method to make an automatic fallback on plain text for each message type */
+func (mb MessageBody) Fallback() *MessageBody {
+	switch mb.Type {
+	case TEXT:
+		return nil
+	case HTML:
+		return &MessageBody{
+			Content: html2text.HTML2Text(mb.Content),
+			Type:    TEXT,
+		}
+	default:
+		return nil
+	}
+}
+
 func NewHandler(config SMTPConfig) *MailHandler {
 	return &MailHandler{
 		configuration: &config,
@@ -51,6 +67,11 @@ func (mh *MailHandler) SendMessage(recipient string, subject string, body Messag
 	message.SetHeader("Subject", subject)
 
 	message.SetBody(body.Type.TypeString(), body.Content)
+
+	fallback := body.Fallback()
+	if fallback != nil {
+		message.AddAlternative(fallback.Type.TypeString(), fallback.Content)
+	}
 
 	logs.Logger().Debug("sending email message", "recipient", recipient, "body", body)
 
